@@ -1,3 +1,15 @@
-src/
 compose.versions.yaml
+src/app/design/frontend/*/web/tailwind/node_modules/
+
+# Track custom code & composer files inside src/, ignore core/vendor/secrets
+src/*
+!src/composer.json
+!src/composer.lock
+!src/app/
+src/app/*
+!src/app/code/
+!src/app/design/
+!src/app/etc/
+src/app/etc/*
+!src/app/etc/config.php
 src/app/design/frontend/*/web/tailwind/node_modules/
