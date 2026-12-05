@@ -1,2 +1,3 @@
 src/
 compose.versions.yaml
+src/app/design/frontend/*/web/tailwind/node_modules/
