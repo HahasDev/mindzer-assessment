@@ -1,0 +1,13 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Store:etc/config.xsd">
+    <default>
+        <mindzer_supplier>
+            <api>
+                <enabled>1</enabled>
+                <url>https://supplier-api.mindzerdev.click/v1/products</url>
+                <token>mz_VPHCXYEzCSvr_BeZYWbEIqgw5ItCy8ZJ</token>
+                <private_key>candidateimport</private_key>
+            </api>
+        </mindzer_supplier>
+    </default>
+</config>

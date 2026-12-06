@@ -388,6 +388,7 @@ return [
         'Mindzer_EcoRating' => 1,
         'Mindzer_FrequentlyBoughtTogether' => 1,
         'Mindzer_GiftMessagePlus' => 1,
+        'Mindzer_SupplierCatalog' => 1,
         'Mollie_Payment' => 1,
         'Mollie_HyvaCompatibility' => 1,
         'PayPal_Braintree' => 1,

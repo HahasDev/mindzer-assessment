@@ -11,7 +11,7 @@
 - [x] **Part 2:** Fix `Mindzer_GiftMessagePlus` (~2 hours)
 - [x] **Part 3:** Fix slow category pages (`Mindzer_EcoRating`) (~1.5 hours)
 - [x] **Part 4:** Frequently Bought Together block (~2 hours)
-- [ ] **Part 5:** Supplier API module
+- [x] **Part 5:** Supplier API module (~1.5 hours)
 
 ---
 
@@ -109,3 +109,21 @@ Because of that, I built the frontend component as a single self-contained Alpin
 - **`ViewModel/FrequentlyBoughtTogether.php`:** Loads the current product and up to 3 salable related products (skipping items with required options so one-click add works cleanly), formatted with prices, URLs, and thumbnails.
 - **`Controller/Cart/Add.php` & `etc/frontend/routes.xml`:** Validates `form_key`, adds the main product plus all ticked related product IDs to the quote, and returns JSON.
 - **`view/frontend/templates/product/fbt.phtml` & `catalog_product_view.xml`:** Renders the Tailwind grid, calculates the combined total reactively in Alpine.js as checkboxes are toggled, submits via `fetch()`, and dispatches `reload-customer-section-data` so the mini-cart updates without a page reload.
+
+---
+
+## Part 5: Supplier Catalog API (`Mindzer_SupplierCatalog`)
+
+**Time spent:** ~1.5 hours
+
+### How I Handled the API
+- Tested the live endpoint (`GET https://supplier-api.mindzerdev.click/v1/products`) with `Token` and `Private-Key` headers before coding and found that page 1 returns 20 of 30 items (`meta.total_pages = 2`).
+- Built `Model/SupplierApiClient.php` using `Magento\Framework\HTTP\Client\Curl` to loop through all pages (`?page=1` to `total_pages`), with a 5-second timeout, `try/catch` error logging so API failures never break product pages, and 5-minute Magento cache storage (`mindzer_supplier_products_<storeId>`).
+- Added Admin configuration (`etc/adminhtml/system.xml`, `etc/config.xml`, `etc/acl.xml`, `Model/Config.php`) under **Stores > Configuration > Mindzer > Supplier Catalog API** so the API URL, token, and private key are configurable per store view.
+- Rendered all 30 products on the product view page via `ViewModel/SupplierProducts.php` and `view/frontend/templates/product/supplier-catalog.phtml` without importing them into Magento's catalog, and added `app/code/Mindzer/**/*.phtml` to `tailwind-source.css` `@source` so Tailwind compiles all custom module classes.
+
+### Assumptions Made About the Data
+- **Localized names:** The API returns `name` as `{"en": "...", "ar": "..."}`. I mapped the active store locale (`ar` vs `en`) with a fallback to `en`.
+- **Currency & precision:** The API returns `"currency": "BHD"`, so prices are formatted to 3 decimal places (`number_format(..., 3) . ' BHD'`).
+- **Promotional pricing:** Some items include `special_price` with `special_from` and `special_to` timestamps that are expired or scheduled in the future. The ViewModel only displays `special_price` when the current server time falls inside that date window.
+- **Image URLs & stock:** `image_url` is rendered directly with lazy loading, and `is_in_stock` drives the stock badge.

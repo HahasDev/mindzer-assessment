@@ -18,6 +18,7 @@
 @import "tailwindcss" source(none);
 @source "../../**/*.phtml";
 @source "../../**/*.xml";
+@source "../../../../../../code/Mindzer/**/*.phtml";
 
 /* Custom styles */
 @import "./base";

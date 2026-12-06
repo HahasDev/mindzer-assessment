@@ -1,0 +1,62 @@
+<?php
+/**
+ * @var \Magento\Framework\View\Element\Template $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+
+/** @var \Mindzer\SupplierCatalog\ViewModel\SupplierProducts $viewModel */
+$viewModel = $block->getData('view_model');
+$products = $viewModel->getProducts();
+if (!$products) {
+    return;
+}
+?>
+<section class="my-8 p-6 bg-white border border-gray-200 rounded-lg shadow-sm">
+    <div class="flex items-center justify-between mb-4">
+        <h2 class="text-xl font-bold text-gray-900">
+            <?= $escaper->escapeHtml(__('Supplier Catalog')) ?>
+        </h2>
+        <span class="text-sm text-gray-500">
+            <?= $escaper->escapeHtml(__('%1 products available from supplier', count($products))) ?>
+        </span>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
+        <?php foreach ($products as $item): ?>
+            <div class="flex flex-col p-3 border border-gray-200 rounded-md bg-gray-50">
+                <?php if ($item['image_url'] !== ''): ?>
+                    <img src="<?= $escaper->escapeUrl($item['image_url']) ?>"
+                         alt="<?= $escaper->escapeHtmlAttr($item['name']) ?>"
+                         loading="lazy"
+                         class="w-24 h-24 object-contain mx-auto mb-2">
+                <?php endif; ?>
+
+                <div class="text-xs text-gray-500">
+                    <?= $escaper->escapeHtml($item['brand']) ?>
+                    <?php if ($item['category'] !== ''): ?>
+                        · <?= $escaper->escapeHtml($item['category']) ?>
+                    <?php endif; ?>
+                </div>
+
+                <div class="text-sm font-medium text-gray-900 mt-1">
+                    <?= $escaper->escapeHtml($item['name']) ?>
+                </div>
+
+                <div class="mt-auto pt-2 flex items-center justify-between gap-2">
+                    <div>
+                        <?php if ($item['special_price_formatted'] !== null): ?>
+                            <div class="text-sm font-bold text-red-600"><?= $escaper->escapeHtml($item['special_price_formatted']) ?></div>
+                            <div class="text-xs text-gray-400 line-through"><?= $escaper->escapeHtml($item['price_formatted']) ?></div>
+                        <?php else: ?>
+                            <div class="text-sm font-bold text-gray-900"><?= $escaper->escapeHtml($item['price_formatted']) ?></div>
+                        <?php endif; ?>
+                    </div>
+
+                    <span class="text-xs px-2 py-0.5 rounded <?= $item['is_in_stock'] ? 'bg-green-100 text-green-800' : 'bg-gray-200 text-gray-600' ?>">
+                        <?= $escaper->escapeHtml($item['is_in_stock'] ? __('In Stock') : __('Out of Stock')) ?>
+                    </span>
+                </div>
+            </div>
+        <?php endforeach; ?>
+    </div>
+</section>
