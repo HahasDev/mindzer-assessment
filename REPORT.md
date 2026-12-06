@@ -10,7 +10,7 @@
 - [x] **Part 1:** Project setup, Hyva theme, and `Mindzer/hyva-child` theme (~4.5 hours)
 - [x] **Part 2:** Fix `Mindzer_GiftMessagePlus` (~2 hours)
 - [x] **Part 3:** Fix slow category pages (`Mindzer_EcoRating`) (~1.5 hours)
-- [ ] **Part 4:** Frequently Bought Together block
+- [x] **Part 4:** Frequently Bought Together block (~2 hours)
 - [ ] **Part 5:** Supplier API module
 
 ---
@@ -93,3 +93,19 @@ Testing `/women/tops-women/jackets-women.html?nocache=1` with `curl` showed a **
 - **Before (uncached):** 119.97s
 - **After (uncached, `?nocache=2`):** 4.11s (~29x faster, 96.6% reduction)
 - **After (warm Full Page Cache):** ~4.16s in developer mode
+
+---
+
+## Part 4: Frequently Bought Together Block (`Mindzer_FrequentlyBoughtTogether`)
+
+**Time spent:** ~2 hours
+
+### How Hyva Differs from Luma & How That Affected My Approach
+Magento's default Luma theme relies on RequireJS, jQuery, and Knockout.js (`Magento_Customer/js/customer-data` and `catalog-add-to-cart` widgets). Hyva removes RequireJS, jQuery, and Knockout entirely and replaces them with **Alpine.js** for UI reactivity, **Tailwind CSS** for styling, and native browser **`fetch()`** + custom DOM events (`reload-customer-section-data`) for mini-cart updates.
+
+Because of that, I built the frontend component as a single self-contained Alpine.js component (`mindzerFrequentlyBoughtTogether`) inside `fbt.phtml` instead of a RequireJS/Knockout widget, and wrote a lightweight JSON endpoint (`POST /fbt/cart/add`) rather than posting form data through Luma's `catalog-add-to-cart` JS.
+
+### What I Built
+- **`ViewModel/FrequentlyBoughtTogether.php`:** Loads the current product and up to 3 salable related products (skipping items with required options so one-click add works cleanly), formatted with prices, URLs, and thumbnails.
+- **`Controller/Cart/Add.php` & `etc/frontend/routes.xml`:** Validates `form_key`, adds the main product plus all ticked related product IDs to the quote, and returns JSON.
+- **`view/frontend/templates/product/fbt.phtml` & `catalog_product_view.xml`:** Renders the Tailwind grid, calculates the combined total reactively in Alpine.js as checkboxes are toggled, submits via `fetch()`, and dispatches `reload-customer-section-data` so the mini-cart updates without a page reload.

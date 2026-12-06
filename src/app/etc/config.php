@@ -386,6 +386,7 @@ return [
         'Hyva_OrderCancellationWebapi' => 1,
         'Hyva_BaseLayoutReset' => 1,
         'Mindzer_EcoRating' => 1,
+        'Mindzer_FrequentlyBoughtTogether' => 1,
         'Mindzer_GiftMessagePlus' => 1,
         'Mollie_Payment' => 1,
         'Mollie_HyvaCompatibility' => 1,
