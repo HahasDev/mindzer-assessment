@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace Mindzer\EcoRating\Block;
 
-use Magento\Catalog\Api\ProductRepositoryInterface;
 use Magento\Catalog\Model\Product\Attribute\Source\Status;
 use Magento\Catalog\Model\Product\Visibility;
 use Magento\Catalog\Model\ResourceModel\Product\CollectionFactory;
@@ -16,22 +15,37 @@ class CategoryEcoPanel extends Template
 {
     public $registry;
     public $collectionFactory;
-    public $productRepository;
     public $calculator;
 
     public function __construct(
         Context $context,
         Registry $registry,
         CollectionFactory $collectionFactory,
-        ProductRepositoryInterface $productRepository,
         EcoRatingCalculator $calculator,
         array $data = []
     ) {
         $this->registry = $registry;
         $this->collectionFactory = $collectionFactory;
-        $this->productRepository = $productRepository;
         $this->calculator = $calculator;
         parent::__construct($context, $data);
+    }
+
+    protected function _construct(): void
+    {
+        parent::_construct();
+        $this->addData([
+            'cache_lifetime' => 3600,
+        ]);
+    }
+
+    public function getCacheKeyInfo(): array
+    {
+        $category = $this->registry->registry('current_category');
+        return array_merge(parent::getCacheKeyInfo(), [
+            'mindzer_eco_panel',
+            (int) $this->_storeManager->getStore()->getId(),
+            $category ? (int) $category->getId() : 0,
+        ]);
     }
 
     public function getRatings(): array
@@ -44,6 +58,7 @@ class CategoryEcoPanel extends Template
         $collection = $this->collectionFactory->create();
         $collection->addCategoryFilter($category)
             ->addStoreFilter()
+            ->addAttributeToSelect(['name', 'material', 'weight', 'eco_collection', 'performance_fabric'])
             ->addAttributeToFilter('status', Status::STATUS_ENABLED)
             ->addAttributeToFilter('visibility', ['in' => [
                 Visibility::VISIBILITY_IN_CATALOG,
@@ -51,10 +66,8 @@ class CategoryEcoPanel extends Template
             ]])
             ->setOrder('entity_id', 'ASC');
 
-        $storeId = (int) $this->_storeManager->getStore()->getId();
         $ratings = [];
-        foreach ($collection->getAllIds() as $productId) {
-            $product = $this->productRepository->getById((int) $productId, false, $storeId, true);
+        foreach ($collection as $product) {
             $ratings[] = [
                 'name' => (string) $product->getName(),
                 'rating' => $this->calculator->calculate($product),

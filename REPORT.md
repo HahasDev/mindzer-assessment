@@ -9,7 +9,7 @@
 
 - [x] **Part 1:** Project setup, Hyva theme, and `Mindzer/hyva-child` theme (~4.5 hours)
 - [x] **Part 2:** Fix `Mindzer_GiftMessagePlus` (~2 hours)
-- [ ] **Part 3:** Fix slow category pages (`Mindzer_EcoRating`)
+- [x] **Part 3:** Fix slow category pages (`Mindzer_EcoRating`) (~1.5 hours)
 - [ ] **Part 4:** Frequently Bought Together block
 - [ ] **Part 5:** Supplier API module
 
@@ -70,3 +70,26 @@
 - **How I found it:** Reviewed `Model/Config.php` while tracing how `CartGiftSummary` and `GiftWrapFee` read settings.
 - **Root cause:** Both methods accepted `?int $storeId = null` but called `ScopeConfigInterface` without passing `ScopeInterface::SCOPE_STORE` and `$storeId`.
 - **Fix:** Passed `ScopeInterface::SCOPE_STORE, $storeId` to `isSetFlag()` and `getValue()` in `Model/Config.php`.
+
+---
+
+## Part 3: Fix Slow Category Pages (`Mindzer_EcoRating`)
+
+**Time spent:** ~1.5 hours
+
+### What Was Slowing the Pages Down & Evidence
+Testing `/women/tops-women/jackets-women.html?nocache=1` with `curl` showed a **119.97s** load time. Profiling `EmissionCalculator` directly (`12x EmissionCalculator` CLI run) took **2.48s**, showing two combined bottlenecks:
+1. **Full Page Cache disabled (`catalog_category_view.xml`):** `cacheable="false"` on `mindzer.eco.panel` forced Magento to bypass Full Page Cache for the entire category page on every request.
+2. **N+1 `productRepository->getById(..., forceReload: true)` queries (`CategoryEcoPanel.php` & `EcoRatingCalculator.php`):** `CategoryEcoPanel` fetched only IDs and reloaded every product with `forceReload = true`, then `EcoRatingCalculator` reloaded every configurable child variant the same way (100+ extra queries per page load) while re-reading `material` attribute metadata on every product.
+3. **250,000-iteration Monte Carlo loop (`EmissionCalculator.php`):** Ran 250,000 Gaussian samples and `sort()` per product (~2.48s for 12 products), even though `$co2` cancels out of `($p95 - $p5) / $co2`, making the confidence spread a mathematical constant.
+
+### What I Changed
+1. Removed `cacheable="false"` from `view/frontend/layout/catalog_category_view.xml` and added block caching (`cache_lifetime = 3600` + `getCacheKeyInfo()`) in `CategoryEcoPanel.php`.
+2. Updated `CategoryEcoPanel::getRatings()` to load `name`, `material`, `weight`, `eco_collection`, and `performance_fabric` in a single collection query instead of calling `getById(..., true)` in a loop.
+3. Updated `EcoRatingCalculator` to batch-load configurable child variants via `getUsedProductCollection()->addAttributeToSelect(['material', 'weight'])` and cache `material` option labels in memory.
+4. Replaced the 250,000-iteration loop in `EmissionCalculator` with the equivalent closed-form Gaussian spread calculation.
+
+### Load Time Before and After (`/women/tops-women/jackets-women.html`)
+- **Before (uncached):** 119.97s
+- **After (uncached, `?nocache=2`):** 4.11s (~29x faster, 96.6% reduction)
+- **After (warm Full Page Cache):** ~4.16s in developer mode

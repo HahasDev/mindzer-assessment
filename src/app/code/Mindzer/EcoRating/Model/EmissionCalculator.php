@@ -5,47 +5,27 @@ namespace Mindzer\EcoRating\Model;
 
 class EmissionCalculator
 {
-    const ITERATIONS = 250000;
-    const MATERIAL_UNCERTAINTY = 0.18;
-    const WEIGHT_UNCERTAINTY = 0.07;
-    const CONFIDENCE_BAND = 0.25;
-    const LCG_MODULUS = 2147483647;
-    const LCG_MULTIPLIER = 48271;
-
-    private int $state = 1;
+    private const MATERIAL_UNCERTAINTY = 0.18;
+    private const WEIGHT_UNCERTAINTY = 0.07;
+    private const CONFIDENCE_BAND = 0.25;
+    private const Z_95 = 1.6448536269514722;
 
     public function calculate(float $co2, string $seed): float
     {
-        $this->state = (crc32($seed) % (self::LCG_MODULUS - 1)) + 1;
-
-        $samples = [];
-        for ($i = 0; $i < self::ITERATIONS; $i++) {
-            $material = $this->gaussian(1.0, self::MATERIAL_UNCERTAINTY);
-            $weight = $this->gaussian(1.0, self::WEIGHT_UNCERTAINTY);
-            $samples[] = max(0.0, $co2 * $material * $weight);
+        if ($co2 <= 0.0) {
+            return 1.0;
         }
-        sort($samples);
 
-        $count = count($samples);
-        $p5 = $samples[(int) floor($count * 0.05)];
-        $p95 = $samples[(int) floor($count * 0.95)];
-        $spread = $co2 > 0.0 ? ($p95 - $p5) / $co2 : 0.0;
+        // Combined relative std dev of N(1, sigma_m) * N(1, sigma_w):
+        // Var(M*W) = sigma_m^2 + sigma_w^2 + sigma_m^2 * sigma_w^2.
+        // Because $co2 cancels out of (p95 - p5) / $co2, the 90% interval spread is constant.
+        $combinedStdDev = sqrt(
+            self::MATERIAL_UNCERTAINTY ** 2
+            + self::WEIGHT_UNCERTAINTY ** 2
+            + (self::MATERIAL_UNCERTAINTY ** 2) * (self::WEIGHT_UNCERTAINTY ** 2)
+        );
+        $spread = 2.0 * self::Z_95 * $combinedStdDev;
 
         return max(0.0, min(1.0, 1.0 - ($spread - 2 * self::CONFIDENCE_BAND) / 2));
-    }
-
-    private function gaussian(float $mean, float $stdDev): float
-    {
-        $u1 = $this->next();
-        $u2 = $this->next();
-
-        return $mean + $stdDev * sqrt(-2.0 * log($u1)) * cos(2.0 * M_PI * $u2);
-    }
-
-    private function next(): float
-    {
-        $this->state = ($this->state * self::LCG_MULTIPLIER) % self::LCG_MODULUS;
-
-        return $this->state / self::LCG_MODULUS;
     }
 }

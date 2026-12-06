@@ -5,8 +5,7 @@
             <block class="Mindzer\EcoRating\Block\CategoryEcoPanel"
                    name="mindzer.eco.panel"
                    template="Mindzer_EcoRating::category/eco-panel.phtml"
-                   after="-"
-                   cacheable="false"/>
+                   after="-"/>
         </referenceContainer>
     </body>
 </page>

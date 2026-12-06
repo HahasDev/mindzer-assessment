@@ -4,10 +4,8 @@ declare(strict_types=1);
 namespace Mindzer\EcoRating\Model;
 
 use Magento\Catalog\Api\Data\ProductInterface;
-use Magento\Catalog\Api\ProductRepositoryInterface;
+use Magento\Catalog\Model\ResourceModel\Product as ProductResource;
 use Magento\ConfigurableProduct\Model\Product\Type\Configurable;
-use Magento\Store\Model\StoreManagerInterface;
-use Mindzer\EcoRating\Model\EmissionCalculator;
 
 class EcoRatingCalculator
 {
@@ -49,32 +47,36 @@ class EcoRatingCalculator
         'D' => 8.1,
     ];
 
-    public $productRepository;
-    public $storeManager;
-    public $emissionCalculator;
+    private array $materialOptionCache = [];
 
     public function __construct(
-        ProductRepositoryInterface $productRepository,
-        StoreManagerInterface $storeManager,
-        EmissionCalculator $emissionCalculator
+        private readonly ProductResource $productResource,
+        private readonly EmissionCalculator $emissionCalculator
     ) {
-        $this->productRepository = $productRepository;
-        $this->storeManager = $storeManager;
-        $this->emissionCalculator = $emissionCalculator;
     }
 
     public function calculate(ProductInterface $product): string
     {
         $variants = [$product];
         if ($product->getTypeId() === Configurable::TYPE_CODE) {
-            $variants = $product->getTypeInstance()->getUsedProducts($product) ?: [$product];
+            /** @var Configurable $typeInstance */
+            $typeInstance = $product->getTypeInstance();
+            $childCollection = $typeInstance->getUsedProductCollection($product);
+            $childCollection->addAttributeToSelect(['material', 'weight']);
+            $loadedVariants = $childCollection->getItems();
+            if ($loadedVariants) {
+                $variants = $loadedVariants;
+            }
         }
 
-        $storeId = (int) $this->storeManager->getStore()->getId();
         $scores = [];
+        $parentMaterials = null;
         foreach ($variants as $variant) {
-            $variant = $this->productRepository->getById((int) $variant->getId(), false, $storeId, true);
-            $materials = $this->getMaterials($variant) ?: $this->getMaterials($product);
+            $materials = $this->getMaterials($variant);
+            if (!$materials) {
+                $parentMaterials ??= $this->getMaterials($product);
+                $materials = $parentMaterials;
+            }
             $weight = max((float) $variant->getWeight(), self::MIN_WEIGHT_KG);
             $scores[] = $this->getCo2PerKg($materials) * $weight;
         }
@@ -109,10 +111,17 @@ class EcoRatingCalculator
         }
 
         $labels = [];
+        $source = null;
         foreach (explode(',', $value) as $optionId) {
-            $label = $product->getResource()->getAttribute('material')->getSource()->getOptionText($optionId);
-            if ($label) {
-                $labels[] = html_entity_decode((string) $label, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+            if (!array_key_exists($optionId, $this->materialOptionCache)) {
+                $source ??= $this->productResource->getAttribute('material')->getSource();
+                $label = $source->getOptionText($optionId);
+                $this->materialOptionCache[$optionId] = $label
+                    ? html_entity_decode((string) $label, ENT_QUOTES | ENT_HTML5, 'UTF-8')
+                    : null;
+            }
+            if ($this->materialOptionCache[$optionId] !== null) {
+                $labels[] = $this->materialOptionCache[$optionId];
             }
         }
 
