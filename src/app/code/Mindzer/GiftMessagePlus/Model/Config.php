@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace Mindzer\GiftMessagePlus\Model;
 
 use Magento\Framework\App\Config\ScopeConfigInterface;
+use Magento\Store\Model\ScopeInterface;
 
 /**
  * Reads the Gift Message Plus settings from Stores > Configuration > Mindzer.
@@ -24,11 +25,19 @@ class Config
 
     public function isEnabled(?int $storeId = null): bool
     {
-        return $this->scopeConfig->isSetFlag(self::XML_PATH_ENABLED);
+        return $this->scopeConfig->isSetFlag(
+            self::XML_PATH_ENABLED,
+            ScopeInterface::SCOPE_STORE,
+            $storeId
+        );
     }
 
     public function getWrapFee(?int $storeId = null): float
     {
-        return (float) $this->scopeConfig->getValue(self::XML_PATH_WRAP_FEE);
+        return (float) $this->scopeConfig->getValue(
+            self::XML_PATH_WRAP_FEE,
+            ScopeInterface::SCOPE_STORE,
+            $storeId
+        );
     }
 }

@@ -385,6 +385,8 @@ return [
         'Hyva_MollieThemeBundle' => 1,
         'Hyva_OrderCancellationWebapi' => 1,
         'Hyva_BaseLayoutReset' => 1,
+        'Mindzer_EcoRating' => 1,
+        'Mindzer_GiftMessagePlus' => 1,
         'Mollie_Payment' => 1,
         'Mollie_HyvaCompatibility' => 1,
         'PayPal_Braintree' => 1,
